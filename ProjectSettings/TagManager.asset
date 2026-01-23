@@ -8,6 +8,7 @@ TagManager:
   - IgnorarArrastre
   - Paint
   - InstantDie
+  - BallTarget
   layers:
   - Default
   - TransparentFX
