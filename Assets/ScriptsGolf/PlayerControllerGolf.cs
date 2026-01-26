@@ -1,3 +1,5 @@
+using DG.Tweening;
+using MoreMountains.Feedbacks;
 using UnityEngine;
 
 public class PlayerControllerGolf : MonoBehaviour
@@ -16,24 +18,49 @@ public class PlayerControllerGolf : MonoBehaviour
 	private bool isDragging = false;
 	private float currentForcePercent = 0f;
 
+	public GameObject palo;
+	public Animator anim;
+	float a = 1;
+	public MMF_Player shootEffect;
+
+	public PredictDirection predict;
 	void Update()
 	{
 		// 1. Detectar inicio del clic sobre la bola
-		if (Input.GetMouseButtonDown(0))
+		if (Input.GetMouseButtonDown(0) && ball.CanShoot() && !isDragging)
 		{
 			CheckIfTouchingBall();
+
 		}
 
 		// 2. Procesar el arrastre
 		if (isDragging && Input.GetMouseButton(0))
 		{
 			CalculateDrag();
+			CalculatePredict();
 		}
 
 		// 3. Soltar y disparar
-		if (Input.GetMouseButtonUp(0) && isDragging)
+		if (Input.GetMouseButtonUp(0) && isDragging && ball.CanShoot())
 		{
-			Shoot();
+			anim.CrossFade("Swing1", 0.1f);
+
+			Invoke("Shoot", 0.1f);
+		}
+
+		if (Input.GetKeyDown(KeyCode.Alpha1))
+		{
+			ball.ResetPos();
+		}
+
+		if(ball.CanShoot())
+		{
+			palo.SetActive(true);
+		}
+		else
+		{
+			palo.SetActive(false);
+
 		}
 	}
 
@@ -68,11 +95,27 @@ public class PlayerControllerGolf : MonoBehaviour
 
 		// Opcional: Debug para ver la fuerza en consola
 		// Debug.Log($"Potencia: {currentForcePercent * 100}%");
-	}
 
+
+		// En lugar de la asignación directa:
+		float smoothBlend = Mathf.Lerp(anim.GetFloat("Blend"), currentForcePercent, Time.deltaTime * 10f);
+		anim.SetFloat("Blend", smoothBlend);
+	}
+	void CalculatePredict()
+	{
+		Vector3 direction = cameraTransform.forward;
+
+		// 2. IMPORTANTE: Forzamos que la dirección sea puramente horizontal
+		// Ignoramos la inclinación vertical de la cámara por completo
+		direction.y = 0;
+		direction.Normalize();
+
+
+		predict.ShowPredict(direction, currentForcePercent );
+	}
 	void Shoot()
 	{
-		if (currentForcePercent > 0.05f)
+		if (currentForcePercent > 0.05f )
 		{
 			// 1. Obtenemos la dirección hacia donde mira la cámara
 			Vector3 direction = cameraTransform.forward;
@@ -83,10 +126,12 @@ public class PlayerControllerGolf : MonoBehaviour
 			direction.Normalize();
 
 			// 3. Aplicamos la fuerza
-			float finalForce = currentForcePercent * maxForce;
+			float finalForce = Mathf.Pow(currentForcePercent,1.25f) * maxForce;
 
 			// Usamos ForceMode.VelocityChange si quieres un golpe seco sin importar la masa
 			// O Impulse para un golpe físico estándar.
+
+			shootEffect.PlayFeedbacks();
 			ball.AddImpulse(direction, finalForce);
 
 			// OPCIONAL: Si la bola se queda "pegada" al suelo por fricción, 
@@ -96,5 +141,10 @@ public class PlayerControllerGolf : MonoBehaviour
 
 		isDragging = false;
 		currentForcePercent = 0;
+		predict.EndPredict();
+
 	}
+
+
+
 }
