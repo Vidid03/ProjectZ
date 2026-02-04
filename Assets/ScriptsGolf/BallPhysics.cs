@@ -1,4 +1,5 @@
 using DG.Tweening;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class BallPhysics : MonoBehaviour
@@ -33,6 +34,8 @@ public class BallPhysics : MonoBehaviour
 	public GameObject predict;
 
 	bool delay = false;
+
+	public bool end = false;
 	private void Start()
 	{
 		savedPos = transform.position;
@@ -40,6 +43,11 @@ public class BallPhysics : MonoBehaviour
 	}
 	void Update()
 	{
+		if(end)
+		{
+			return;
+		}
+
         if (quieto)
         {
 			predict.SetActive(true);
@@ -79,6 +87,16 @@ public class BallPhysics : MonoBehaviour
 			velocity = Vector3.zero;
 			savedPos = transform.position;
 			quieto = true;
+
+			RaycastHit hit;
+			isGrounded = Physics.Raycast(transform.position + (Vector3.up * 0.05f), Vector3.down, out hit, 0.1f, groundLayer, QueryTriggerInteraction.Ignore);
+			if (isGrounded)
+			{
+				this.transform.position = new Vector3(transform.position.x, hit.point.y + (0.0425f) ,transform.position.z);
+
+			}
+
+
 
 			shoot = false;
 		}
@@ -201,7 +219,7 @@ public class BallPhysics : MonoBehaviour
 				{
 					float y = velocity.y;
 					reflectedVelocity = Vector3.Reflect(velocity, hit.normal);
-					reflectedVelocity *= bouncinessXZ * Mathf.Max(0.4f,(1 + tiltDot));
+					reflectedVelocity *= bouncinessXZ * Mathf.Max(0.6f, Mathf.Log(1 + tiltDot));
 					reflectedVelocity.y = y;
 				}
 				else
@@ -261,6 +279,11 @@ public class BallPhysics : MonoBehaviour
 
 	}
 
+	public void AddVelocity(Vector3 direction, float force)
+	{
+		velocity += direction.normalized * force;
+
+	}
 	/// <summary>
 	/// Detiene la bola por completo de forma instantánea.
 	/// </summary>

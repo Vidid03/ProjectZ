@@ -1,5 +1,7 @@
 using UnityEngine;
 using System.Collections;
+using DG.Tweening;
+using MoreMountains.Feedbacks;
 
 public class Banderin : MonoBehaviour
 {
@@ -12,6 +14,8 @@ public class Banderin : MonoBehaviour
 
 	private bool estaCerca = false;
 
+	public float atractionForce = 1;
+	public MMF_Player effect;
 	void Start()
 	{
 		ballPhysics = Object.FindFirstObjectByType<BallPhysics>();
@@ -52,5 +56,32 @@ public class Banderin : MonoBehaviour
 	{
 		Gizmos.color = Color.cyan;
 		Gizmos.DrawWireSphere(transform.position, distanciaUmbral);
+	}
+
+	private void OnTriggerStay(Collider other)
+	{
+		if(other.CompareTag("Player"))
+		{
+			BallPhysics ball = other.GetComponent<BallPhysics>();
+
+			if (ball == null)
+				return;
+
+            if (ball.end)
+			{
+				return;
+			}
+
+			Vector3 dir = this.transform.position - other.transform.position;
+			ball.AddVelocity(dir, atractionForce);
+
+			if (Vector3.Distance(this.transform.position, other.transform.position) < 0.05f && ball.velocity.magnitude < 2f)
+			{
+				effect.PlayFeedbacks();
+				ball.transform.DOMove(this.transform.position,0.35f);
+				ball.end = true;
+				ball.StopBall();
+			}
+		}
 	}
 }

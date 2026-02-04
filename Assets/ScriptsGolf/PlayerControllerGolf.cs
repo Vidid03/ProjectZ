@@ -24,6 +24,13 @@ public class PlayerControllerGolf : MonoBehaviour
 	public MMF_Player shootEffect;
 
 	public PredictDirection predict;
+
+	[Header("Configuración de Oscilación")]
+	public float swingAngleRange = 15f; // Rango de grados (+15/-15)
+	public float swingSpeed = 2f;      // Velocidad de la oscilación
+
+	// Variable para guardar el ángulo actual y que el disparo coincida con la visualización
+	private float currentVisualAngle = 0f;
 	void Update()
 	{
 		// 1. Detectar inicio del clic sobre la bola
@@ -104,45 +111,44 @@ public class PlayerControllerGolf : MonoBehaviour
 	void CalculatePredict()
 	{
 		Vector3 direction = cameraTransform.forward;
-
-		// 2. IMPORTANTE: Forzamos que la dirección sea puramente horizontal
-		// Ignoramos la inclinación vertical de la cámara por completo
 		direction.y = 0;
 		direction.Normalize();
 
+		// 1. Calculamos la oscilación: PingPong va de 0 a (swingAngleRange * 2)
+		// Luego restamos swingAngleRange para que el rango sea de -15 a +15
+		currentVisualAngle = Mathf.PingPong(Time.time * swingSpeed * 50f, swingAngleRange * 2f) - swingAngleRange;
 
-		predict.ShowPredict(direction, currentForcePercent );
+		// 2. Aplicamos la rotación a la dirección base
+		Quaternion rotation = Quaternion.Euler(0, currentVisualAngle, 0);
+		Vector3 finalDirection = rotation * direction;
+
+		// 3. Mostramos la predicción con la dirección ya rotada
+		predict.ShowPredict(finalDirection, currentForcePercent);
 	}
+
 	void Shoot()
 	{
-		if (currentForcePercent > 0.05f )
+		if (currentForcePercent > 0.05f)
 		{
-			// 1. Obtenemos la dirección hacia donde mira la cámara
 			Vector3 direction = cameraTransform.forward;
-
-			// 2. IMPORTANTE: Forzamos que la dirección sea puramente horizontal
-			// Ignoramos la inclinación vertical de la cámara por completo
 			direction.y = 0;
 			direction.Normalize();
 
-			// 3. Aplicamos la fuerza
-			float finalForce = Mathf.Pow(currentForcePercent,1.25f) * maxForce;
+			// USAMOS EL MISMO ÁNGULO QUE SE VEÍA EN EL PREDICT
+			// Aplicamos la rotación calculada en el último frame del arrastre
+			Quaternion rotation = Quaternion.Euler(0, currentVisualAngle, 0);
+			Vector3 finalDirection = rotation * direction;
 
-			// Usamos ForceMode.VelocityChange si quieres un golpe seco sin importar la masa
-			// O Impulse para un golpe físico estándar.
+			float finalForce = Mathf.Pow(currentForcePercent, 1.25f) * maxForce;
 
 			shootEffect.PlayFeedbacks();
-			ball.AddImpulse(direction, finalForce);
-
-			// OPCIONAL: Si la bola se queda "pegada" al suelo por fricción, 
-			// puedes darle un mini impulso hacia arriba (0.05f) para despegarla
-			//ballRb.AddForce(Vector3.up * 1f, ForceMode.Impulse); 
+			ball.AddImpulse(finalDirection, finalForce);
 		}
 
 		isDragging = false;
 		currentForcePercent = 0;
+		currentVisualAngle = 0; // Resetear ángulo
 		predict.EndPredict();
-
 	}
 
 

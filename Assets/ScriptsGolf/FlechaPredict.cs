@@ -16,7 +16,7 @@ public class FlechaPredict : MonoBehaviour
         
     }
 
-    public bool Set(FlechaPredict next = null, float force = 0, float a = 1)
+    public float Set(FlechaPredict next = null, float force = 0, float a = 1)
 	{
 		RaycastHit hit2;
 
@@ -34,7 +34,7 @@ public class FlechaPredict : MonoBehaviour
 
         if(next == null)
         {
-            return false;
+            return 1;
         }
 
 		RaycastHit hit;
@@ -50,7 +50,10 @@ public class FlechaPredict : MonoBehaviour
 			Vector3 reflect = Vector3.Reflect(transform.forward,hit.normal);
 
 			next.transform.forward = reflect;
-            return true;
+
+			float tiltDot = Vector3.Dot(transform.forward, hit.normal);
+
+			return Mathf.Max(0.6f, Mathf.Log(1 + tiltDot));
 		}
         else
         {
@@ -58,7 +61,7 @@ public class FlechaPredict : MonoBehaviour
 
 			next.transform.position = spawn;
             next.transform.forward = transform.forward;
-            return false;
+            return 1;
 		}
 	}
 }

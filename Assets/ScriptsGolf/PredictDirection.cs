@@ -38,10 +38,9 @@ public class PredictDirection : MonoBehaviour
             }
             else
             {
-				bool aaa = flechas[i].Set(flechas[i+1], Mathf.Pow(force* choque, 1), 1.22f);
+				float aaa = flechas[i].Set(flechas[i+1], Mathf.Pow(force* choque, 1.2f), 1.22f);
 
-                if (aaa)
-                    choque *= 0.55f;
+                choque *= aaa;
 			}
 			flechas[i].gameObject.SetActive(true);
 		}
